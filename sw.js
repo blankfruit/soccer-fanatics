@@ -2,7 +2,7 @@
    Caches the whole app so it works offline at the pitch.
    Strategy: serve from cache immediately, refresh the cache in the
    background when online, so updates arrive on the next open. */
-const CACHE = 'soccer-fanatics-v6';
+const CACHE = 'soccer-fanatics-v7';
 const ASSETS = [
   './index.html',
   './manifest.json',
@@ -12,7 +12,7 @@ const ASSETS = [
 
 self.addEventListener('install', e => {
   e.waitUntil(
-    caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting())
+    caches.open(CACHE).then(c => c.addAll(ASSETS.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting())
   );
 });
 
@@ -37,7 +37,8 @@ self.addEventListener('fetch', e => {
   if (new URL(e.request.url).origin !== location.origin) return;
   e.respondWith(
     caches.match(e.request, { ignoreSearch: true }).then(cached => {
-      const refresh = fetch(e.request).then(resp => {
+      /* no-cache: always ask the server, so a new version arrives on the very next open */
+      const refresh = fetch(e.request.url, { cache: 'no-cache' }).then(resp => {
         if (resp && resp.ok) {
           const copy = resp.clone();
           caches.open(CACHE).then(c => c.put(e.request, copy));
