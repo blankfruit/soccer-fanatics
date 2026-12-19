@@ -157,6 +157,7 @@ summary{cursor:pointer;font-size:calc(15.5px * var(--fs));font-weight:800;color:
  padding-top:calc(13px + env(safe-area-inset-top))}
 #livebar.show{display:flex}
 body.gated #nav,body.gated #undobar,body.gated #livebar{display:none!important}
+.logrow{padding:10px 0;border-top:1px solid var(--line);font-size:calc(15px * var(--fs));line-height:1.45}
 .gatetext{font-size:calc(18px * var(--fs));line-height:1.5;margin:0 0 16px;text-align:center}
 body.haslive{padding-top:54px}
 body.hasundo{padding-bottom:calc(148px + env(safe-area-inset-bottom))}
@@ -1843,6 +1844,7 @@ function vSettings(){
  <div class="btnrow"><button class="btn" data-act="exportData">⬇️ Export backup</button><button class="btn" data-act="importPick">⬆️ Restore backup</button></div>
  <input type="file" id="importFile" accept=".json,application/json" style="display:none">
  <div class="hint">${CL&&CL.user&&CL.state!=='denied'?'Sessions are also saved online. A backup file is an extra copy you can keep anywhere.':'Without signing in, all data lives only on this phone. Export a backup now and then and keep the file in Google Drive or a chat with yourself.'}</div></div>
+ ${lsGet(ADMIN_KEY)==='1'&&CL&&CL.state!=='off'?vActivity():''}
  <div class="card"><h2>Danger zone</h2><button class="btn danger" data-act="resetAll">Erase all data</button></div>
  ${DEMO||lsGet(ADMIN_KEY)==='1'?`<div class="card"><h2>Demo mode</h2>
  <div class="hint" style="margin-top:0">Practice data for trying the app out. Your real sessions are kept apart and never changed while demo mode is on.</div>
@@ -2170,7 +2172,8 @@ const ACT={
  setFs:a=>{db.settings.fontSize=a.v;saveDB();toast(a.v.charAt(0).toUpperCase()+a.v.slice(1)+' text')},
  undo:()=>doUndo(),
  clIn:()=>clSignIn(),
- clOut:()=>{if(CL.state==='denied'||confirm('Sign out? Sessions stay on this phone, but you need to sign in again to use the app.'))CL.A.signOut(CL.auth)},
+ clOut:()=>{if(CL.state==='denied'||confirm('Sign out? Sessions stay on this phone, but you need to sign in again to use the app.')){logEv('signout');Promise.resolve(clPush()).catch(()=>{}).then(()=>CL.A.signOut(CL.auth))}},
+ logLoad:()=>logLoad(),
  redo:()=>doRedo(),
  openLive:a=>{st.view='session';st.sid=a.sid;st.live=a.mid;render()},
  nav:a=>{pruneDrafts(st.live?st.sid:null);st.view=a.view;st.live=null;if(!db.sessions.some(x=>x.id===st.sid))st.sid=null;saveDB()},
@@ -2439,7 +2442,7 @@ document.addEventListener('change',e=>{
  if(el.id==='importFile'){
   const f=el.files[0];if(!f)return;
   const rd=new FileReader();
-  rd.onload=()=>{try{const d=JSON.parse(rd.result);if(!d.sessions||!d.settings)throw 0;db=d;saveDB(false);location.reload()}catch(err){toast('Not a valid backup file')}};
+  rd.onload=()=>{try{const d=JSON.parse(rd.result);if(!d.sessions||!d.settings)throw 0;logEv('backup',{n:d.sessions.length});db=d;saveDB(false);location.reload()}catch(err){toast('Not a valid backup file')}};
   rd.readAsText(f);return;
  }
  if(el.dataset.chgchk){db.settings[el.dataset.chgchk]=el.checked;saveDB(false);commit();return}
@@ -2503,16 +2506,20 @@ function clPush(){
  Object.keys(CLB.s).forEach(id=>{if(!have[id]&&CLB.s[id].h!=='gone'){b.set(clRef('sessions',id),{v:null,t:now,by});done.push([id,'gone'])}});
  const mj=metaJSON(),mh=hashStr(mj);
  if(!CLB.m||CLB.m.h!==mh){b.set(clRef('meta','main'),{v:mj,t:now,by});done.push([null,mh])}
- if(!done.length)return;
+ const logs=logBox().slice(0,100);
+ logs.forEach(e=>b.set(clRef('log',e.at+'-'+e.dev+'-'+Math.random().toString(36).slice(2,6)),Object.assign({},e,{by:e.by||by})));
+ if(!done.length&&!logs.length)return;
  CL.busy=true;clShow('sync');
- b.commit().then(()=>{
+ return b.commit().then(()=>{
   done.forEach(([id,h])=>{if(id===null)CLB.m={t:now,h};else CLB.s[id]={t:now,h}});
-  clSaveBase();CL.busy=false;CL.last=Date.now();clShow('ok');clDirty();
+  if(logs.length)lsSet(LOG_KEY,JSON.stringify(logBox().slice(logs.length)));
+  clSaveBase();CL.busy=false;CL.last=Date.now();CL.lastErr=null;clShow('ok');clDirty();
  },clFail);
 }
 function clFail(e){
  if(!CL)return;CL.busy=false;
  if(e&&e.code==='permission-denied'){clShow('denied');return}
+ const code=(e&&e.code)||'error';if(CL.lastErr!==code){CL.lastErr=code;logEv('syncerr',{code})}
  clShow('err');clearTimeout(CL.t);CL.t=setTimeout(()=>{if(clLive())clPush()},20000);
 }
 /* apply cloud records that are newer than what this phone last synced */
@@ -2531,7 +2538,7 @@ function clApply(docs,kind){
    if(lh===rh){CLB.m={t:r.t,h:rh};return}
    /* first meeting with no shared history: the copy that knows more players wins */
    if(!base&&(rm.players||[]).length<(db.players||[]).length)return;
-   if(!base||lh!==base.h)clStash('meta',lj);
+   if(!base||lh!==base.h){clStash('meta',lj);logEv('replaced',{what:'settings'})}
    db.settings=Object.assign({},rm.settings||{},{theme:db.settings.theme,fontSize:db.settings.fontSize});
    db.players=rm.players||[];db.guestBook=rm.guestBook||{};
    if(rm.order){CL.order=rm.order;clSort()}
@@ -2543,7 +2550,7 @@ function clApply(docs,kind){
   let rs=null;if(r.v!=null){try{rs=JSON.parse(r.v)}catch(e){return}}
   /* first meeting: keep this phone's copy if it holds more (names, matches, goals); it gets sent up next */
   if(!base&&loc&&rs&&sessWeight(rs)<sessWeight(loc))return;
-  if(loc&&(!base||lh!==base.h))clStash(id,lj);
+  if(loc&&(!base||lh!==base.h)){clStash(id,lj);logEv('replaced',{what:'session',d:loc.date||''})}
   if(!rs){if(i>=0)db.sessions.splice(i,1)}
   else if(i>=0)db.sessions[i]=rs;
   else db.sessions.unshift(rs);
@@ -2585,6 +2592,7 @@ function clStart(){
    CL.unsub.forEach(f=>{try{f()}catch(e){}});CL.unsub=[];CL.ready={s:false,m:false};CL.user=u;
    if(!u){lsSet(SIGNED_KEY,null);clShow('out');return}
    if(!CLOUD_USERS.includes((u.email||'').toLowerCase())){lsSet(SIGNED_KEY,null);clShow('denied');return}
+   if(!lsGet(SIGNED_KEY))logEv('signin');
    lsSet(SIGNED_KEY,u.email);clShow('sync');clListen();
   });
  },()=>clShow('offline'));
@@ -2593,6 +2601,7 @@ function clSignIn(){
  if(!CL||!CL.A){toast(navigator.onLine===false?'No internet. Try again when connected':'Still loading, try again in a moment');return}
  CL.A.signInWithPopup(CL.auth,new CL.A.GoogleAuthProvider()).catch(e=>{
   if(e&&(e.code==='auth/popup-closed-by-user'||e.code==='auth/cancelled-popup-request'))return;
+  logEv('signfail',{code:(e&&e.code)||'error'});
   toast('Sign in did not finish. Try again');
  });
 }
@@ -2627,6 +2636,58 @@ function clCard(){
 }
 window.addEventListener('online',()=>{if(CL&&CL.state==='offline'){CL.state='loading';clStart()}else if(clLive())clPush()});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&clLive()){clearTimeout(CL.t);clPush()}});
+/* Activity log, for debugging. Actions only (open, sign in, new/deleted sessions, sync errors), never player
+   names or scores. Kept in LOG_KEY until it reaches clubs/main/log. Readable in Settings > Activity,
+   shown with the demo mode card (tap the version line 7 times). Website only. */
+const LOG_KEY='sf_log',DEV=(()=>{
+ let d=null;try{d=JSON.parse(lsGet('sf_device')||'null')}catch(e){}
+ if(!d||!d.id){d={id:Math.random().toString(36).slice(2,8)};lsSet('sf_device',JSON.stringify(d))}
+ const ua=navigator.userAgent||'';
+ const os=/iPhone|iPad/.test(ua)?'iPhone':/Android/.test(ua)?'Android':/Windows/.test(ua)?'Windows':/Mac/.test(ua)?'Mac':'Other';
+ const br=/SamsungBrowser/.test(ua)?'Samsung Internet':/Edg\//.test(ua)?'Edge':/Firefox\//.test(ua)?'Firefox':/CriOS|Chrome\//.test(ua)?'Chrome':/Safari\//.test(ua)?'Safari':'browser';
+ d.label=os+', '+br;return d})();
+function logBox(){try{return JSON.parse(lsGet(LOG_KEY)||'[]')}catch(e){return[]}}
+function logEv(ev,d){
+ if(!clOn())return;
+ const box=logBox();box.push({at:Date.now(),ev,d:d||null,dev:DEV.id,dl:DEV.label,v:APPVER,by:(CL&&CL.user&&CL.user.email)||''});
+ lsSet(LOG_KEY,JSON.stringify(box.slice(-300)));clDirty();
+}
+/* log the actions worth knowing about, by comparing before and after, so a cancelled confirm logs nothing */
+function logWrap(name,pre,post){const f=ACT[name];if(!f)return;ACT[name]=(a,el)=>{const b=pre?pre(a):null;const r=f(a,el);const x=post(a,b);if(x)logEv(x[0],x[1]);return r}}
+const sById=id=>db.sessions.find(x=>x.id===id);
+logWrap('newSession',null,()=>cur()?['new',{d:cur().date}]:null);
+logWrap('delSession',a=>!!(sById(a.id)||{}).del,(a,was)=>{const s=sById(a.id);return s&&s.del&&!was?['trash',{d:s.date}]:null});
+logWrap('restoreSession',a=>!!(sById(a.id)||{}).del,(a,was)=>{const s=sById(a.id);return s&&!s.del&&was?['restore',{d:s.date}]:null});
+logWrap('purgeSession',a=>(sById(a.id)||{}).date,(a,d)=>d!==undefined&&!sById(a.id)?['purge',{d}]:null);
+logWrap('emptyTrash',()=>trashed().length,(a,n)=>n&&!trashed().length?['emptytrash',{n}]:null);
+logWrap('resetAll',()=>db.sessions.length,(a,n)=>n&&!db.sessions.length?['erase',{n}]:null);
+logWrap('impApplyNew',()=>tmp.imp&&tmp.imp.type,(a,t)=>t?['paste',{kind:t,d:cur()&&cur().date}]:null);
+logWrap('impApplyMerge',null,()=>['pastemerge',{d:cur()&&cur().date}]);
+const LOG_TEXT={open:'Opened the app',signin:'Signed in',signout:'Signed out',signfail:'Sign in failed',new:'Started a new session',
+ trash:'Moved a session to trash',restore:'Restored a session from trash',purge:'Deleted a session forever',emptytrash:'Emptied the trash',
+ erase:'Erased all data',backup:'Restored a backup file',paste:'Pasted a WhatsApp message (new session)',pastemerge:'Pasted a WhatsApp list into a session',
+ syncerr:'Could not save online',replaced:'The online copy replaced this phone\'s copy'};
+function logWho(e){const i=CLOUD_USERS.indexOf((e.by||'').toLowerCase());return i===0?'Alex':i===1?'Fai':(e.by||'not signed in').split('@')[0]}
+function logLine(e){const d=e.d||{};const bits=[];
+ if(d.d)bits.push(shortDate(d.d));if(d.n!=null)bits.push(d.n+(e.ev==='emptytrash'||e.ev==='erase'||e.ev==='backup'?' sessions':''));
+ if(d.code)bits.push(d.code);if(d.what)bits.push(d.what);if(d.kind)bits.push(d.kind);if(d.app)bits.push('home screen app');
+ return(LOG_TEXT[e.ev]||e.ev)+(bits.length?' ('+bits.join(', ')+')':'')}
+function vActivity(){
+ let h=`<div class="card"><h2>Activity</h2><div class="hint" style="margin:0 0 10px">What happened on Alex's and Fai's phones, newest first. For checking problems.</div>`;
+ if(!clLive())h+=`<div class="hint">Sign in to see the activity.</div>`;
+ else if(!tmp.logRows)h+=`<button class="btn" data-act="logLoad">Show activity</button>`;
+ else if(!tmp.logRows.length)h+=`<div class="empty">Nothing logged yet.</div>`;
+ else{tmp.logRows.forEach(e=>{const t=new Date(e.at);
+  h+=`<div class="logrow"><b>${t.toLocaleDateString([],{day:'numeric',month:'short'})} ${t.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}</b> · ${esc(logWho(e))}<br>${esc(logLine(e))}<div class="sub">${esc(e.dl||'')} · v${esc(e.v||'')}</div></div>`});
+  h+=`<div class="btnrow"><button class="btn sm" data-act="logLoad">Refresh</button></div>`}
+ return h+`</div>`;
+}
+function logLoad(){
+ if(!clLive())return;const F=CL.F;toast('Loading activity...');
+ F.getDocs(F.query(F.collection(CL.fdb,'clubs','main','log'),F.orderBy('at','desc'),F.limit(200))).then(snap=>{
+  const rows=[];snap.forEach(d=>rows.push(d.data()));tmp.logRows=rows;if(st.view==='settings'&&!clEditing())render();
+ },()=>toast('Could not load activity. Try again'));
+}
 /* ================= INIT ================= */
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
 if(pruneDrafts(null))saveDB(false);
@@ -2634,6 +2695,7 @@ if(DEMO&&!lsGet(LS_DEMO))seedDemo();
 clInit();
 histInit();
 render();
+logEv('open',{app:!!(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)});
 clStart();
 if('serviceWorker'in navigator&&location.protocol.indexOf('http')===0)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
