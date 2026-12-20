@@ -185,7 +185,7 @@ body.hasundo{padding-bottom:calc(148px + env(safe-area-inset-bottom))}
 'use strict';
 /* ================= CONSTANTS ================= */
 const APPNAME='Soccer ⚽ Fanatics';
-const APPVER='1.5';
+const APPVER='1.5.1';
 const APPDATE='20 Dec 2026'; /* release date, shown in Settings; update on every release */
 const FS={small:.86,medium:.93,large:1};
 const DEFAULT_COLORS=[
@@ -254,7 +254,7 @@ if(DEMO&&!lsGet(LS_DEMO)){try{const r=JSON.parse(lsGet(LS_REAL)||'null');if(r&&r
 function mergeBackup(d){
  const have={};db.sessions.forEach(x=>have[x.id]=1);
  const fresh=!db.sessions.length;
- const add=d.sessions.filter(x=>x&&x.id&&!have[x.id]);
+ const add=d.sessions.filter(x=>x&&x.id&&!have[x.id]&&!isTestId(x.id));
  db.sessions=db.sessions.concat(add);
  db.sessions.sort((a,b)=>(b.date||'').localeCompare(a.date||''));
  const pl=db.players||[];(d.players||[]).forEach(n=>{if(!pl.includes(n))pl.push(n)});db.players=pl;
@@ -354,6 +354,8 @@ function sessionSig(s){
  const c={};Object.keys(s).forEach(k=>{if(k!=='id'&&k!=='draftSig'&&k!=='del'&&k!=='delAt')c[k]=s[k]});
  try{return JSON.stringify(c)}catch(e){return null}
 }
+/* records named test-... are database rule checks: never shown, kept or sent from any phone */
+function isTestId(id){return /^test-/.test(String(id||''))}
 function isUntouched(s){return !!s.draftSig&&sessionSig(s)===s.draftSig}
 /* a brand new session that was never edited is thrown away rather than saved */
 function pruneDrafts(keepId){
@@ -2524,7 +2526,7 @@ function clStash(id,json){let a=[];try{a=JSON.parse(lsGet(CONFLICT_KEY)||'[]')}c
 function clPush(){
  if(!clLive()||CL.busy)return;
  const F=CL.F,b=F.writeBatch(CL.fdb),now=Date.now(),by=CL.user.email||'',done=[],hist=[];
- db.sessions.forEach(s=>{if(isUntouched(s))return;const j=JSON.stringify(s),h=hashStr(j),o=CLB.s[s.id],p=CL.prev[s.id];
+ db.sessions.forEach(s=>{if(isUntouched(s)||isTestId(s.id))return;const j=JSON.stringify(s),h=hashStr(j),o=CLB.s[s.id],p=CL.prev[s.id];
   if(!o||o.h!==h){b.set(clRef('sessions',s.id),{v:j,t:now,by});done.push([s.id,h,j]);
    if(p&&p!==j&&now-(CLB.x[s.id]||0)>=HIST_GAP){b.set(clRef('history',s.id+'~'+now+'~'+Math.random().toString(36).slice(2,8)),{sid:s.id,v:p,t:now,by});hist.push(s.id)}}});
  const mj=metaJSON(),mh=hashStr(mj);
@@ -2568,6 +2570,7 @@ function clApply(docs,kind){
    if(rm.order){CL.order=rm.order;clSort()}
    CLB.m={t:r.t,h:rh};changed=true;return;
   }
+  if(isTestId(id))return;
   const i=db.sessions.findIndex(x=>x.id===id),loc=i>=0?db.sessions[i]:null;
   const lj=loc?JSON.stringify(loc):null,lh=loc?hashStr(lj):'gone';
   if(lh===rh){CLB.s[id]={t:r.t,h:rh};return}
@@ -2713,6 +2716,7 @@ function logLoad(){
 /* ================= INIT ================= */
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
 if(pruneDrafts(null))saveDB(false);
+if(db.sessions.some(s=>isTestId(s.id))){db.sessions=db.sessions.filter(s=>!isTestId(s.id));saveDB(false)}
 if(DEMO&&!lsGet(LS_DEMO))seedDemo();
 clInit();
 histInit();
