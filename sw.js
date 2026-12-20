@@ -2,7 +2,7 @@
    Caches the whole app so it works offline at the pitch.
    Strategy: serve from cache immediately, refresh the cache in the
    background when online, so updates arrive on the next open. */
-const CACHE = 'soccer-fanatics-v12';
+const CACHE = 'soccer-fanatics-v13';
 const ASSETS = [
   './index.html',
   './manifest.json',
