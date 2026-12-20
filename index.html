@@ -251,7 +251,7 @@ h1 .mi{color:var(--acc)}
 'use strict';
 /* ================= CONSTANTS ================= */
 const APPNAME='Soccer ⚽ Fanatics';
-const APPVER='1.6.7';
+const APPVER='1.6.8';
 const APPDATE='20 Dec 2026'; /* release date, shown in Settings; update on every release */
 const FS={small:.86,medium:.93,large:1};
 const DEFAULT_COLORS=[
@@ -1612,7 +1612,8 @@ function render(){
  applyTheme();
  if(clGated()){CL.gated=true;document.body.classList.add('gated');$('app').innerHTML=vGate();iconize($('app'));return}
  if(CL)CL.gated=false;document.body.classList.remove('gated');
- if(!window.VIEW_LOCK)try{sessionStorage.setItem('sf_view',JSON.stringify({view:st.view,sid:st.sid,tab:st.tab,live:st.live}))}catch(e){}
+ setTimeout(()=>{if(typeof logAuto==='function')logAuto()},0);
+ if(!window.VIEW_LOCK)try{sessionStorage.setItem('sf_view',JSON.stringify({view:st.view,sid:st.sid,tab:st.tab,live:st.live,ss:st.statsSel}))}catch(e){}
  updateDatalist();
  document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.view===st.view||(st.view==='session'&&b.dataset.view==='sessions')));
  let h='';
@@ -1908,7 +1909,8 @@ function aggStats(list){
 }
 function vStats(){
  const list0=activeSessions();
- if(st.statsSel==null)st.statsSel=list0.length?list0[0].id:'all';
+ if(st.statsSel!=null&&st.statsSel!=='all'&&!list0.some(s=>s.id===st.statsSel))st.statsSel=null;
+ if(st.statsSel==null){const p=list0.find(s=>s.matches.length);st.statsSel=p?p.id:'all'}
  let h=`<div class="page">${topBar()}<h1>🏆 Player Stats</h1>
  <select data-chg2="statsSel">${list0.map(s=>`<option value="${s.id}"${st.statsSel===s.id?' selected':''}>${esc(s.venue)||'Session'} - ${fmtDate(s.date)}</option>`).join('')}<option value="all"${st.statsSel==='all'?' selected':''}>All time (${list0.length} session${list0.length===1?'':'s'})</option></select><div style="height:12px"></div>`;
  const list=st.statsSel==='all'?list0:list0.filter(s=>s.id===st.statsSel);
@@ -2343,9 +2345,10 @@ const ACT={
  clIn:()=>clSignIn(),
  clOut:()=>{if(CL.state==='denied'||confirm('Sign out? Sessions stay on this phone, but you need to sign in again to use the app.')){logEv('signout');Promise.resolve(clPush()).catch(()=>{}).then(()=>CL.A.signOut(CL.auth))}},
  logLoad:()=>logLoad(),
+ logMore:()=>{tmp.logAll=true;render()},
  redo:()=>doRedo(),
  openLive:a=>{st.view='session';st.sid=a.sid;st.live=a.mid;render()},
- nav:a=>{pruneDrafts(st.live?st.sid:null);st.view=a.view;st.live=null;if(!db.sessions.some(x=>x.id===st.sid))st.sid=null;saveDB()},
+ nav:a=>{if(a.view==='stats'&&st.view==='session'){const s=cur();if(s&&s.matches.length)st.statsSel=s.id}pruneDrafts(st.live?st.sid:null);st.view=a.view;st.live=null;if(!db.sessions.some(x=>x.id===st.sid))st.sid=null;saveDB()},
  removeFlat:a=>{const r=cur().roster[+a.i];r.name='';r.paid=false;r.color=null;r.gk=false;r.guest=false;r.guestOf='';saveDB();toast('Removed. Undo at the bottom if that was wrong')},
  removeSlot:a=>{const sl=cur().teams[+a.t].slots[+a.i];sl.name='';sl.paid=false;sl.guest=false;sl.guestOf='';saveDB();toast('Removed. Undo at the bottom if that was wrong')},
  unsureGoal:()=>{const s=cur();const m=s.matches.find(x=>x.id===st.live);m.goals.push({t:tmp.side==='a'?m.a:m.b,scorer:'(Unknown)',assist:null,pen:false});s.resultsDraft=null;closeModal();saveDB();toast('Goal counted. Tap it later to name the scorer')},
@@ -2839,6 +2842,7 @@ function clShow(s){
  if(!CL)return;CL.state=s;
  if(clGated()!==!!CL.gated){if(CL.gated||!clEditing())render();else CL.paintLater=true;return}
  document.querySelectorAll('[data-cloud]').forEach(el=>{el.innerHTML=el.dataset.cloud==='gate'?clGate():clCard();iconize(el)});
+ logAuto();
 }
 /* Sign-in screen: on the website nothing shows until this phone has signed in once with an allowed account.
    SIGNED_KEY remembers that, so the app opens at once (also offline at a pitch) without waiting for Google. */
@@ -2905,19 +2909,21 @@ function vActivity(){
  let h=`<div class="card"><h2>Activity</h2><div class="hint" style="margin:0 0 10px">What happened on Alex's phone, newest first. For checking problems.</div>`;
  const rows=(tmp.logRows||[]).filter(e=>!isFai(e)),lastA=rows.find(e=>(e.by||'').toLowerCase()===CLOUD_USERS[0]&&e.v);
  if(lastA){const t=new Date(lastA.at);h+=`<div class="logver">Alex last used <b>v${esc(lastA.v)}</b> on ${t.toLocaleDateString([],{day:'numeric',month:'short'})}, ${t.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}${lastA.v===APPVER?' (the newest)':' (newest is v'+APPVER+')'}</div>`}
- if(!clLive())h+=`<div class="hint">Sign in to see the activity.</div>`;
- else if(!tmp.logRows)h+=`<button class="btn" data-act="logLoad">Show activity</button>`;
+ if(!clLive())h+=`<div class="hint">${CL&&CL.state==='out'?'Sign in to see the activity.':'Loading activity...'}</div>`;
+ else if(!tmp.logRows)h+=`<div class="hint">Loading activity...</div>`;
  else if(!rows.length)h+=`<div class="empty">Nothing logged yet.</div>`;
- else{rows.forEach(e=>{const t=new Date(e.at);
+ else{rows.slice(0,tmp.logAll?rows.length:5).forEach(e=>{const t=new Date(e.at);
   h+=`<div class="logrow"><b>${t.toLocaleDateString([],{day:'numeric',month:'short'})} ${t.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}</b> · ${esc(logWho(e))}<br>${esc(logLine(e))}<div class="sub">${esc(e.dl||'')} · v${esc(e.v||'')}</div></div>`});
-  h+=`<div class="btnrow"><button class="btn sm" data-act="logLoad">Refresh</button></div>`}
+  h+=`<div class="btnrow">${!tmp.logAll&&rows.length>5?`<button class="btn sm" data-act="logMore">Show more (${rows.length-5})</button>`:''}<button class="btn sm" data-act="logLoad">Refresh</button></div>`}
  return h+`</div>`;
 }
-function logLoad(){
- if(!clLive())return;const F=CL.F;toast('Loading activity...');
+/* Settings opens with the activity already loaded, once this phone is signed in and synced */
+function logAuto(){if(st.view==='settings'&&lsGet(ADMIN_KEY)==='1'&&clLive()&&!tmp.logRows&&!tmp.logBusy)logLoad(true)}
+function logLoad(auto){
+ if(!clLive())return;const F=CL.F;if(!auto)toast('Loading activity...');tmp.logBusy=true;
  F.getDocs(F.query(F.collection(CL.fdb,'clubs','main','log'),F.orderBy('at','desc'),F.limit(200))).then(snap=>{
-  const rows=[];snap.forEach(d=>rows.push(d.data()));tmp.logRows=rows;if(st.view==='settings'&&!clEditing())render();
- },()=>toast('Could not load activity. Try again'));
+  tmp.logBusy=false;const rows=[];snap.forEach(d=>rows.push(d.data()));tmp.logRows=rows;if(st.view==='settings'&&!clEditing())render();
+ },()=>{tmp.logBusy=false;tmp.logRows=tmp.logRows||[];if(!auto)toast('Could not load activity. Try again')});
 }
 /* ================= INIT ================= */
 /* read the saved screen first: anything below that redraws would overwrite it */
@@ -2935,7 +2941,7 @@ function viewAfterReload(v){window.VIEW_LOCK=1;try{sessionStorage.setItem('sf_vi
 try{const v=SAVED_VIEW;
  if(v&&['sessions','stats','settings','session'].includes(v.view)){
   const s=v.sid&&db.sessions.find(x=>x.id===v.sid&&!x.del);
-  if(v.view!=='session'||s){st.view=v.view;st.sid=s?v.sid:null;st.tab=v.tab||'info';st.live=s&&v.live&&s.matches.some(m=>m.id===v.live)?v.live:null}
+  if(v.view!=='session'||s){st.view=v.view;st.sid=s?v.sid:null;st.tab=v.tab||'info';st.live=s&&v.live&&s.matches.some(m=>m.id===v.live)?v.live:null;if(v.ss)st.statsSel=v.ss}
  }}catch(e){}
 render();
 try{const m=sessionStorage.getItem('sf_toast');if(m){sessionStorage.removeItem('sf_toast');toast(m)}}catch(e){}
