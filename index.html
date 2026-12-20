@@ -185,7 +185,7 @@ body.hasundo{padding-bottom:calc(148px + env(safe-area-inset-bottom))}
 'use strict';
 /* ================= CONSTANTS ================= */
 const APPNAME='Soccer ⚽ Fanatics';
-const APPVER='1.5.1';
+const APPVER='1.5.2';
 const APPDATE='20 Dec 2026'; /* release date, shown in Settings; update on every release */
 const FS={small:.86,medium:.93,large:1};
 const DEFAULT_COLORS=[
@@ -2526,7 +2526,7 @@ function clStash(id,json){let a=[];try{a=JSON.parse(lsGet(CONFLICT_KEY)||'[]')}c
 function clPush(){
  if(!clLive()||CL.busy)return;
  const F=CL.F,b=F.writeBatch(CL.fdb),now=Date.now(),by=CL.user.email||'',done=[],hist=[];
- db.sessions.forEach(s=>{if(isUntouched(s)||isTestId(s.id))return;const j=JSON.stringify(s),h=hashStr(j),o=CLB.s[s.id],p=CL.prev[s.id];
+ db.sessions.forEach(s=>{if(!s.id||isUntouched(s)||isTestId(s.id))return;const j=JSON.stringify(s),h=hashStr(j),o=CLB.s[s.id],p=CL.prev[s.id];
   if(!o||o.h!==h){b.set(clRef('sessions',s.id),{v:j,t:now,by});done.push([s.id,h,j]);
    if(p&&p!==j&&now-(CLB.x[s.id]||0)>=HIST_GAP){b.set(clRef('history',s.id+'~'+now+'~'+Math.random().toString(36).slice(2,8)),{sid:s.id,v:p,t:now,by});hist.push(s.id)}}});
  const mj=metaJSON(),mh=hashStr(mj);
@@ -2574,7 +2574,8 @@ function clApply(docs,kind){
   const i=db.sessions.findIndex(x=>x.id===id),loc=i>=0?db.sessions[i]:null;
   const lj=loc?JSON.stringify(loc):null,lh=loc?hashStr(lj):'gone';
   if(lh===rh){CLB.s[id]={t:r.t,h:rh};return}
-  let rs=null;if(r.v!=null){try{rs=JSON.parse(r.v)}catch(e){return}}
+  let rs=null;if(r.v!=null){try{rs=JSON.parse(r.v)}catch(e){return}
+   if(!rs||typeof rs!=='object'||!Array.isArray(rs.teams))return;rs.id=id}
   /* first meeting: keep this phone's copy if it holds more (names, matches, goals); it gets sent up next */
   if(!base&&loc&&rs&&sessWeight(rs)<sessWeight(loc))return;
   if(loc&&(!base||lh!==base.h)){clStash(id,lj);logEv('replaced',{what:'session',d:loc.date||''})}
@@ -2716,7 +2717,8 @@ function logLoad(){
 /* ================= INIT ================= */
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
 if(pruneDrafts(null))saveDB(false);
-if(db.sessions.some(s=>isTestId(s.id))){db.sessions=db.sessions.filter(s=>!isTestId(s.id));saveDB(false)}
+/* a session with no id cannot be opened or saved online (it once stopped all syncing); drop it with any test- record */
+if(db.sessions.some(s=>!s||!s.id||isTestId(s.id))){db.sessions=db.sessions.filter(s=>s&&s.id&&!isTestId(s.id));saveDB(false)}
 if(DEMO&&!lsGet(LS_DEMO))seedDemo();
 clInit();
 histInit();
