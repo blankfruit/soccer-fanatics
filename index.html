@@ -46,10 +46,10 @@ label{display:block;font-size:calc(14px * var(--fs));color:var(--muted);margin:1
  font-size:calc(15.5px * var(--fs));font-weight:700;color:var(--muted);cursor:pointer;white-space:nowrap}
 .tab.on{background:var(--acc);border-color:var(--acc);color:var(--accfg)}
 nav{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:2px solid var(--line);display:flex;z-index:50;padding-bottom:env(safe-area-inset-bottom)}
-nav button{flex:1;background:none;border:none;color:var(--muted);font-size:calc(13px * var(--fs));font-weight:700;padding:10px 0 9px;cursor:pointer;
- display:flex;flex-direction:column;align-items:center;gap:3px;font-family:inherit;min-height:60px}
+nav button{flex:1;background:none;border:none;color:var(--muted);font-size:calc(13px * var(--fs));font-weight:700;padding:5px 0 4px;line-height:1.25;cursor:pointer;
+ display:flex;flex-direction:column;align-items:center;gap:3px;font-family:inherit;min-height:52px;justify-content:center}
 nav button.on{color:var(--acc)}
-nav button span{font-size:calc(25px * var(--fs))}
+nav button span{font-size:calc(19px * var(--fs));line-height:1}
 
 .toolbar{display:flex;justify-content:flex-end;align-items:center;gap:9px;margin-bottom:4px}
 .shareprev{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:12px;margin:4px 0 12px}
@@ -74,7 +74,7 @@ nav button span{font-size:calc(25px * var(--fs))}
 .pill.no{background:rgba(179,45,32,.14);border-color:var(--red);color:var(--red)}
 .slotrow{display:flex;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--line);min-height:56px}
 .slotrow:last-child{border-bottom:none}
-.slotrow.filled{border-left:5px solid var(--muted);padding-left:9px;border-radius:9px;margin:3px 0;background:var(--card2);border-bottom:none}
+.slotrow.filled{padding-left:12px;border-radius:10px;margin:4px 0;background:var(--card);border-bottom:none}
 .num{min-width:26px;text-align:right;font-size:calc(15px * var(--fs));color:var(--muted);font-weight:700}
 .pos{min-width:62px;text-align:center;font-size:calc(14px * var(--fs));font-weight:800;padding:8px 0;border-radius:9px;background:var(--card2);border:2px solid var(--line);cursor:pointer;user-select:none}
 .pname{flex:1;font-size:calc(18px * var(--fs));font-weight:700;cursor:pointer;min-width:0;display:flex;align-items:center;gap:7px;flex-wrap:wrap}
@@ -86,9 +86,14 @@ nav button span{font-size:calc(25px * var(--fs))}
 .freebadge{font-size:calc(12px * var(--fs));font-weight:800;color:var(--grn);border:2px solid var(--grn);border-radius:6px;padding:1px 5px}
 .colchip{width:44px;height:42px;flex:0 0 auto;border-radius:10px;border:2px solid var(--line);background:var(--card2);font-size:calc(21px * var(--fs));cursor:pointer;display:flex;align-items:center;justify-content:center}
 .paidbtn{font-size:calc(13.5px * var(--fs));font-weight:800;padding:9px 12px;border-radius:20px;border:2px solid var(--line);background:transparent;color:var(--muted);cursor:pointer;white-space:nowrap;min-width:76px;min-height:42px;font-family:inherit}
-.paidbtn.yes{background:var(--grn);border-color:var(--grn);color:var(--grnfg)}
+.paidbtn{border-width:1.5px;padding:5px 10px;min-width:64px;min-height:34px}
+.paidbtn.yes{background:rgba(26,127,75,.13);border-color:transparent;color:var(--acc)}
+[data-theme="dark"] .paidbtn.yes{background:rgba(74,208,127,.16);color:var(--grn)}
 .chip{display:inline-flex;align-items:center;gap:6px;background:var(--card2);border:2px solid var(--line);border-radius:20px;padding:9px 14px;font-size:calc(15.5px * var(--fs));font-weight:600;cursor:pointer;margin:4px 5px 4px 0;min-height:44px}
-.teamcard{border-left:6px solid var(--acc)}
+.teamcard{border-width:1.5px}
+.pname.stack{flex-direction:column;align-items:flex-start;gap:0}
+.pline{display:flex;align-items:center;gap:7px;flex-wrap:wrap;min-width:0;max-width:100%}
+.ppos{font-size:calc(12.5px * var(--fs));font-weight:700;color:var(--muted);padding:3px 10px 3px 0;cursor:pointer;user-select:none}
 .teamhead{display:flex;align-items:center;gap:8px;margin-bottom:8px}
 .teamhead select{width:auto;flex:0 0 auto;padding:8px;font-size:calc(15px * var(--fs));font-weight:700;max-width:46%}
 .scorebig{display:flex;align-items:center;justify-content:center;gap:16px;font-size:calc(56px * var(--fs));font-weight:800;margin:8px 0}
@@ -190,6 +195,15 @@ h1 .mi{color:var(--acc)}
 .matchrow .del .mi{width:18px;height:18px}
 .matchrow.swiped{padding-right:52px}
 .matchrow.swiped .del{opacity:1;transform:none;pointer-events:auto}
+.sesscard{position:relative;overflow:hidden;touch-action:pan-y;user-select:none;-webkit-user-select:none;transition:padding-right .18s}
+.sesscard .sacts{position:absolute;right:0;top:0;bottom:0;display:flex;opacity:0;pointer-events:none;transform:translateX(12px);transition:opacity .18s,transform .18s}
+.sesscard .sacts .del{min-width:0;min-height:0;width:54px;padding:0;margin:0;border:none;border-radius:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:#fff;background:#b32d20;font-size:calc(12px * var(--fs));font-weight:700}
+.sesscard .sacts .del.dup{background:#585248}
+.sesscard .sacts .del .mi{width:20px;height:20px}
+.sesscard .sacts .del::after{content:'Delete'}
+.sesscard .sacts .del.dup::after{content:'Copy'}
+.sesscard.swiped{padding-right:124px}
+.sesscard.swiped .sacts{opacity:1;transform:none;pointer-events:auto}
 .swipehint{font-size:calc(13px * var(--fs));color:var(--muted);margin:0 0 8px}
 /* live standings at the bottom of the Matches tab */
 .stand{margin-top:18px}
@@ -221,7 +235,7 @@ h1 .mi{color:var(--acc)}
 'use strict';
 /* ================= CONSTANTS ================= */
 const APPNAME='Soccer ⚽ Fanatics';
-const APPVER='1.6.1';
+const APPVER='1.6.2';
 const APPDATE='20 Dec 2026'; /* release date, shown in Settings; update on every release */
 const FS={small:.86,medium:.93,large:1};
 const DEFAULT_COLORS=[
@@ -1587,7 +1601,7 @@ function render(){
  else if(st.view==='settings')h=vSettings();
  if(DEMO)h=`<div class="demobar"><span>DEMO MODE · practice data, real sessions are safe</span><button data-act="demoOff">Exit demo</button></div>`+h;
  $('app').innerHTML=h;iconize($('app'));
- drawUndo();
+ drawUndo();navSync();
  tmTick();
 }
 /* label on the sessions list only; the WhatsApp status line is never changed */
@@ -1613,6 +1627,7 @@ function vSessions(){
  <button class="btn big" data-act="importOpen" data-mode="new">📥 Paste from WhatsApp</button>
  <div style="height:12px"></div>`;
  if(!list.length)h+=`<div class="empty">No sessions yet.<br>Tap + New Session, or paste a WhatsApp list.</div>`;
+ else h+='<div class="swipehint">Swipe a session left to copy or delete it</div>';
  list.forEach(s=>{
   const hearts=s.teams.map(t=>colorOf(t).heart).join('');
   const pc=paidCount(s);
@@ -1623,8 +1638,8 @@ function vSessions(){
     <div style="font-weight:800">${esc(s.venue)||'(no venue yet)'}</div>
     <div class="sub">${shortDate(s.date)} · ${s.format} a-side · ${hearts}</div>
     <div class="sub">${pc.paid}/${pc.filled} paid${money?' · $'+money.toFixed(0)+' collected':''} · ${s.matches.length} match${s.matches.length===1?'':'es'}${guestCount(s)?' · '+guestCount(s)+' guest'+(guestCount(s)===1?'':'s'):''}</div>
-   </div><div style="display:flex;flex-direction:column;gap:2px">
-    <button class="del" data-act="dupSession" data-id="${s.id}" title="Duplicate">⧉</button>
+   </div><div class="sacts">
+    <button class="del dup" data-act="dupSession" data-id="${s.id}" aria-label="Duplicate">⧉</button>
     <button class="del" data-act="delSession" data-id="${s.id}">🗑</button></div></div>
   </div>`;
  });
@@ -1682,7 +1697,7 @@ function vPlayers(s){
   <button class="btn sm" data-act="addSlot">+ 1 player</button></div><div style="height:6px"></div>`;
   s.roster.forEach((r,i)=>{
    const c=r.color?colorByName(r.color):null;
-   const tint=r.name&&c?`border-left-color:${c.hex};background:${hexA(c.hex,0.14)}`:'';
+   const tint=r.name&&c?`background:${hexA(c.hex,0.14)}`:'';
    h+=`<div class="slotrow${r.name?' filled':''}" style="${tint}">
     <div class="num">${i+1}.</div>
     <div class="pname ${r.name?'':'empty'}" data-act="editFlat" data-i="${i}"><span class="nm">${r.name?esc(r.name):'+ Add player'}</span>${r.gk?'<span class="gkbadge">GK</span>':''}${freeTag(r.name)}${guestTag(r)}</div>
@@ -1706,16 +1721,15 @@ function vPlayers(s){
  }else{
   s.teams.forEach((t,ti)=>{
    const c=colorOf(t);
-   h+=`<div class="card teamcard" style="border-left-color:${c.hex}">
+   h+=`<div class="card teamcard" style="background:${hexA(c.hex,0.10)};border-color:${hexA(c.hex,0.45)}">
    <div class="teamhead">
     <select data-chg="teamcolor" data-t="${ti}">${palette().map(col=>`<option value="${col.name}"${col.name===t.color?' selected':''}${s.teams.some(x=>x.color===col.name)&&col.name!==t.color?' disabled':''}>${col.heart} ${col.name}</option>`).join('')}</select>
     <div style="flex:1"></div>
     ${s.teams.length>2?`<button class="del" data-act="delTeam" data-t="${ti}">🗑</button>`:''}
    </div>`;
    t.slots.forEach((sl,i)=>{
-    h+=`<div class="slotrow${sl.name?' filled':''}" style="${sl.name?`border-left-color:${c.hex};background:${hexA(c.hex,0.14)}`:''}">
-     <div class="pos" data-act="slotPos" data-t="${ti}" data-i="${i}">${sl.pos==='GK'?'[GK]':'('+esc(sl.pos)+')'}</div>
-     <div class="pname ${sl.name?'':'empty'}" data-act="editSlot" data-t="${ti}" data-i="${i}"><span class="nm">${sl.name?esc(sl.name):'+ Add player'}</span>${freeTag(sl.name)}${guestTag(sl)}</div>
+    h+=`<div class="slotrow${sl.name?' filled':''}"${sl.name?` style="background:color-mix(in srgb,${c.hex} 9%,var(--card));border:1px solid ${hexA(c.hex,0.28)}"`:''}>
+     <div class="pname stack ${sl.name?'':'empty'}" data-act="editSlot" data-t="${ti}" data-i="${i}"><div class="pline"><span class="nm">${sl.name?esc(sl.name):'+ Add player'}</span>${freeTag(sl.name)}${guestTag(sl)}</div><div class="ppos" data-act="slotPos" data-t="${ti}" data-i="${i}">${sl.pos==='GK'?'Goalkeeper':esc(sl.pos)}</div></div>
      ${sl.name?`<button class="paidbtn ${sl.paid?'yes':''}" data-act="paid" data-t="${ti}" data-i="${i}">${sl.paid?'PAID':'unpaid'}</button>
      <button class="del" data-act="removeSlot" data-t="${ti}" data-i="${i}" title="Remove">✕</button>`:''}
     </div>`;
@@ -1983,8 +1997,8 @@ function vSettings(){
  return h;
 }
 /* ================= MODALS ================= */
-function openModal(h){$('modal').innerHTML=h;iconize($('modal'));$('modalwrap').classList.add('show')}
-function closeModal(){$('modalwrap').classList.remove('show');$('modal').innerHTML=''}
+function openModal(h){$('modal').innerHTML=h;iconize($('modal'));$('modalwrap').classList.add('show');navSync()}
+function closeModal(){$('modalwrap').classList.remove('show');$('modal').innerHTML='';navSync()}
 function orderPlayers(names){
  const host=(db.settings.hostName||'').trim().toLowerCase();
  if(!host)return names.slice();
@@ -2560,11 +2574,35 @@ const CHG={
  status:(s,v)=>s.status=v,price:(s,v)=>s.price=v,pay:(s,v)=>s.pay=v,boots:(s,v)=>s.boots=v,
  format:(s,v)=>changeFormat(s,+v),slotCount:(s,v)=>setSlotCount(s,parseInt(v,10))
 };
+/* phone Back button: one history entry stands for "inside the app". Back closes an open popup,
+   else leaves a live match, else returns to the sessions list. On the list, Back leaves the app */
+const NAVH={pushed:false,skip:false};
+/* after a reload we may sit on our own pushed entry; going back from it would reload the page, so drop it */
+try{if(history.state&&history.state.sf)history.replaceState(null,'')}catch(e){}
+function navDepth(){return($('modalwrap').classList.contains('show')?1:0)+(st.view==='sessions'?0:1)+(st.view==='session'&&st.live?1:0)}
+function navSync(){
+ if(CL&&CL.gated)return;
+ if(NAVH.skip)return; // our own Back is still on its way; settle once it lands
+ const d=navDepth();
+ try{
+  if(d>0&&!NAVH.pushed){history.pushState({sf:1},'');NAVH.pushed=true}
+  else if(d===0&&NAVH.pushed){NAVH.pushed=false;NAVH.skip=true;history.back()}
+ }catch(e){}
+}
+window.addEventListener('popstate',()=>{
+ if(NAVH.skip){NAVH.skip=false;navSync();return}
+ NAVH.pushed=false;
+ if($('modalwrap').classList.contains('show'))closeModal();
+ else if(st.view==='session'&&st.live){ACT.backMatch({});commit()}
+ else if(st.view==='session'){ACT.backSessions({});commit()}
+ else if(st.view!=='sessions'){ACT.nav({view:'sessions'});commit()}
+ navSync();
+});
 /* swipe a match row left to show its bin; swipe right or tap elsewhere to hide it */
-const SW={row:null,x:0,y:0,moved:false};
-function swipeRows(){return[...document.querySelectorAll('#app .matchrow')]}
+const SW={row:null,x:0,y:0,moved:false},SWIPE_SEL='#app .matchrow,#app .sesscard';
+function swipeRows(){return[...document.querySelectorAll(SWIPE_SEL)]}
 function setSwiped(r){swipeRows().forEach(x=>x.classList.toggle('swiped',x===r))}
-document.addEventListener('pointerdown',e=>{const r=e.target.closest('#app .matchrow');SW.row=r;SW.moved=false;if(r){SW.x=e.clientX;SW.y=e.clientY}});
+document.addEventListener('pointerdown',e=>{const r=e.target.closest(SWIPE_SEL);SW.row=r;SW.moved=false;if(r){SW.x=e.clientX;SW.y=e.clientY}});
 document.addEventListener('pointermove',e=>{
  if(!SW.row)return;const dx=e.clientX-SW.x,dy=e.clientY-SW.y;
  if(!SW.moved&&Math.abs(dx)>12&&Math.abs(dx)>Math.abs(dy))SW.moved=true;
@@ -2576,8 +2614,8 @@ document.addEventListener('pointerup',()=>{setTimeout(()=>{SW.row=null},0)});
 document.addEventListener('pointercancel',()=>{SW.row=null});
 document.addEventListener('click',e=>{
  if(SW.row&&SW.moved){SW.moved=false;return}
- const open=document.querySelector('#app .matchrow.swiped');
- if(open&&!e.target.closest('.matchrow.swiped .del')){setSwiped(null);return}
+ const open=document.querySelector('#app .swiped');
+ if(open&&!e.target.closest('.swiped .del')){setSwiped(null);return}
  if(e.target.id==='modalwrap'){closeModal();return}
  const el=e.target.closest('[data-act]');if(!el)return;
  const a=el.dataset;if(!ACT[a.act])return;
