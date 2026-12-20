@@ -249,6 +249,20 @@ function freshDB(){return{
 let db=loadDB()||freshDB();
 /* a brand-new demo copies the real settings, so text size, theme and colours match */
 if(DEMO&&!lsGet(LS_DEMO)){try{const r=JSON.parse(lsGet(LS_REAL)||'null');if(r&&r.settings)db.settings=JSON.parse(JSON.stringify(r.settings))}catch(e){}}
+/* Restore backup ADDS what this phone does not have and never removes or overwrites anything.
+   Replacing everything would also delete, online, every session missing from the file. */
+function mergeBackup(d){
+ const have={};db.sessions.forEach(x=>have[x.id]=1);
+ const fresh=!db.sessions.length;
+ const add=d.sessions.filter(x=>x&&x.id&&!have[x.id]);
+ db.sessions=db.sessions.concat(add);
+ db.sessions.sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+ const pl=db.players||[];(d.players||[]).forEach(n=>{if(!pl.includes(n))pl.push(n)});db.players=pl;
+ db.guestBook=Object.assign({},d.guestBook||{},db.guestBook||{});
+ if(fresh)db.settings=Object.assign({},d.settings,{theme:db.settings.theme,fontSize:db.settings.fontSize});
+ const skip=d.sessions.length-add.length;
+ return{added:add.length,msg:'Added '+add.length+' session'+(add.length===1?'':'s')+(skip?' · '+skip+' already here, kept as they are':'')};
+}
 function saveDB(re){mem=db;try{localStorage.setItem(LS,JSON.stringify(db))}catch(e){}clDirty();if(re!==false)render()}
 let st={view:'sessions',sid:null,tab:'info',live:null,statsSel:null};
 const HIST={past:[],future:[],base:null,t:null,busy:false,lastInput:0};
@@ -2442,7 +2456,7 @@ document.addEventListener('change',e=>{
  if(el.id==='importFile'){
   const f=el.files[0];if(!f)return;
   const rd=new FileReader();
-  rd.onload=()=>{try{const d=JSON.parse(rd.result);if(!d.sessions||!d.settings)throw 0;logEv('backup',{n:d.sessions.length});db=d;saveDB(false);location.reload()}catch(err){toast('Not a valid backup file')}};
+  rd.onload=()=>{try{const d=JSON.parse(rd.result);if(!d.sessions||!d.settings)throw 0;const r=mergeBackup(d);logEv('backup',{n:r.added});saveDB(false);try{sessionStorage.setItem('sf_toast',r.msg)}catch(e){}location.reload()}catch(err){toast('Not a valid backup file')}};
   rd.readAsText(f);return;
  }
  if(el.dataset.chgchk){db.settings[el.dataset.chgchk]=el.checked;saveDB(false);commit();return}
@@ -2695,6 +2709,7 @@ if(DEMO&&!lsGet(LS_DEMO))seedDemo();
 clInit();
 histInit();
 render();
+try{const m=sessionStorage.getItem('sf_toast');if(m){sessionStorage.removeItem('sf_toast');toast(m)}}catch(e){}
 logEv('open',{app:!!(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)});
 clStart();
 if('serviceWorker'in navigator&&location.protocol.indexOf('http')===0)navigator.serviceWorker.register('sw.js').catch(()=>{});
