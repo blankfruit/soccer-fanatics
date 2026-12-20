@@ -251,7 +251,7 @@ h1 .mi{color:var(--acc)}
 'use strict';
 /* ================= CONSTANTS ================= */
 const APPNAME='Soccer ⚽ Fanatics';
-const APPVER='1.6.6';
+const APPVER='1.6.7';
 const APPDATE='20 Dec 2026'; /* release date, shown in Settings; update on every release */
 const FS={small:.86,medium:.93,large:1};
 const DEFAULT_COLORS=[
@@ -1402,6 +1402,10 @@ function iPens(c,m,cx,y){
 /* penalty takers: team heart, name, ball or cross, faint line between takers. Hearts and marks are
    drawn as shapes, since emoji differ from phone to phone */
 const I_HEART=new Path2D('M12 20.5S3 15.2 3 9.2A4.7 4.7 0 0 1 12 6.6a4.7 4.7 0 0 1 9 2.6c0 6-9 11.3-9 11.3z');
+/* a team heart drawn in its colour, sitting on text baseline y like the emoji it replaces; white gets a grey outline */
+function iHeart(c,emo,x,y,px){const col=HEARTHEX[emo];if(!col){iText(c,emo,x,y,px,IMG.text);return}
+ const w=px*1.15,white=/^#fff/i.test(col);c.save();c.translate(x,y-px*0.92);c.scale(w/24,w/24);c.fillStyle=col;c.fill(I_HEART);
+ c.lineWidth=1.6;c.strokeStyle=white?'#8a8478':'rgba(0,0,0,.25)';c.stroke(I_HEART);c.restore()}
 function iKicks(c,p,s,cx,yb){
  if(!p.kick.length)return;const px=12.5,hw=px*1.05,n=p.kick.length;let hi=0;
  const cols=p.m.pens.kicks.map(k=>{const t=colorOf(s.teams[k.t]);return HEARTHEX[t.heart]||t.hex||'#888'});
@@ -1489,7 +1493,7 @@ function drawStatsImg(c,s,pad){
  if(s.mom){
   iRect(c,cx,y,cw,36,12,IMG.goldbg,IMG.goldln);
   let x=cx+13;x+=iText(c,'Man of the Match',x,y+24,16,IMG.gold,true)+9;x+=iText(c,s.mom,x,y+24,16,IMG.text,true)+6;
-  const ht=heartOf(s,s.mom);if(ht)iText(c,ht,x,y+24,15,IMG.text);
+  const ht=heartOf(s,s.mom);if(ht)iHeart(c,ht,x,y+24,15);
   y+=46;
  }
  const rows=iStatsRows(s),showS=rows.some(r=>r.sv>0),keys=['m','g','a'].concat(showS?['sv']:[]);
@@ -1503,7 +1507,7 @@ function drawStatsImg(c,s,pad){
  rows.forEach((r,i)=>{
   const b=yy+rh/2+6;
   iText(c,i+1,ix+15,b,15,IMG.muted,false,'center');
-  let x=ix+34;x+=iText(c,iFit(c,r.n,17,false,n0-x-30),x,b,17,IMG.text)+6;if(r.h)iText(c,r.h,x,b,15,IMG.text);
+  let x=ix+34;x+=iText(c,iFit(c,r.n,17,false,n0-x-30),x,b,17,IMG.text)+6;if(r.h)iHeart(c,r.h,x,b,15);
   keys.forEach((k,j)=>{
    const v=r[k],x0=n0+nw*j,lead=v>0&&v===max[k];
    if(lead)iRect(c,x0,yy+1,nw,rh-2,8,IMG.goldbg);
