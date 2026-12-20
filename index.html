@@ -185,8 +185,8 @@ body.hasundo{padding-bottom:calc(148px + env(safe-area-inset-bottom))}
 'use strict';
 /* ================= CONSTANTS ================= */
 const APPNAME='Soccer ⚽ Fanatics';
-const APPVER='1.4';
-const APPDATE='19 Dec 2026'; /* release date, shown in Settings; update on every release */
+const APPVER='1.5';
+const APPDATE='20 Dec 2026'; /* release date, shown in Settings; update on every release */
 const FS={small:.86,medium:.93,large:1};
 const DEFAULT_COLORS=[
  {name:'Blue',heart:'💙',letter:'B',hex:'#2e86ff'},
@@ -1849,9 +1849,8 @@ function vSettings(){
  if(!tr.length)h+=`<div class="empty">Nothing deleted.<br>Deleted sessions land here so you can restore them.</div>`;
  else{
   tr.forEach(x=>{h+=`<div class="colrow"><div style="flex:1"><b>${esc(x.venue)||'(no venue)'}</b><div class="sub">${shortDate(x.date)} · ${x.matches.length} matches</div></div>
-   <button class="btn sm" data-act="restoreSession" data-id="${x.id}">Restore</button>
-   <button class="del" data-act="purgeSession" data-id="${x.id}">🗑</button></div>`});
-  h+=`<div class="btnrow"><button class="btn danger sm" data-act="emptyTrash">Empty trash</button></div>`;
+   <button class="btn sm" data-act="restoreSession" data-id="${x.id}">Restore</button></div>`});
+  h+=`<div class="hint">Sessions in the trash are kept and can be restored any time.</div>`;
  }
  h+=`</div>
  <div class="card"><h2>Backup</h2>
@@ -1859,7 +1858,7 @@ function vSettings(){
  <input type="file" id="importFile" accept=".json,application/json" style="display:none">
  <div class="hint">${CL&&CL.user&&CL.state!=='denied'?'Sessions are also saved online. A backup file is an extra copy you can keep anywhere.':'Without signing in, all data lives only on this phone. Export a backup now and then and keep the file in Google Drive or a chat with yourself.'}</div></div>
  ${lsGet(ADMIN_KEY)==='1'&&CL&&CL.state!=='off'?vActivity():''}
- <div class="card"><h2>Danger zone</h2><button class="btn danger" data-act="resetAll">Erase all data</button></div>
+ <div class="card"><h2>Danger zone</h2>${CL&&CL.user&&CL.state!=='denied'?'<button class="btn danger" data-act="resetAll">Erase this phone</button><div class="hint">Clears this phone and signs out. Sessions saved online are kept and come back when you sign in.</div>':'<button class="btn danger" data-act="resetAll">Erase all data</button>'}</div>
  ${DEMO||lsGet(ADMIN_KEY)==='1'?`<div class="card"><h2>Demo mode</h2>
  <div class="hint" style="margin-top:0">Practice data for trying the app out. Your real sessions are kept apart and never changed while demo mode is on.</div>
  <div class="btnrow">${DEMO?'<button class="btn primary" data-act="demoOff">Turn off demo mode</button><button class="btn" data-act="demoReset">Reset demo data</button>':'<button class="btn primary" data-act="demoOn">Turn on demo mode</button><button class="btn" data-act="adminHide">Hide this</button>'}</div></div>`:''}
@@ -2210,8 +2209,6 @@ const ACT={
  },
  delSession:a=>{const s=db.sessions.find(x=>x.id===a.id);if(!s)return;if(confirm('Move this session to trash?')){s.del=true;s.delAt=Date.now();st.statsSel=null;saveDB();toast('Moved to trash. Restore it in Settings')}},
  restoreSession:a=>{const s=db.sessions.find(x=>x.id===a.id);if(s){delete s.del;delete s.delAt;st.statsSel=null;saveDB();toast('Session restored')}},
- purgeSession:a=>{if(confirm('Delete this session forever? This cannot be undone.')){db.sessions=db.sessions.filter(x=>x.id!==a.id);saveDB()}},
- emptyTrash:()=>{if(confirm('Permanently delete everything in the trash?')){db.sessions=db.sessions.filter(x=>!x.del);saveDB();toast('Trash emptied')}},
  stab:a=>{st.tab=a.tab;render()},
  backSessions:()=>{pruneDrafts(st.live?st.sid:null);st.view='sessions';st.live=null;if(!db.sessions.some(x=>x.id===st.sid))st.sid=null;saveDB()},
  resumeMatch:()=>{const s=cur();const m=s.matches.find(x=>x.id===st.live);m.ended=false;if(m.tm)m.tm.ended=false;saveDB();toast('Match reopened')},
@@ -2378,7 +2375,10 @@ const ACT={
  demoOff:()=>{lsSet(DEMO_KEY,null);location.reload()},
  demoReset:()=>{if(confirm('Reset the demo data?\n\nOnly the practice data is rebuilt. Your real sessions are not touched.')){lsSet(LS_DEMO,null);location.reload()}},
  adminHide:()=>{lsSet(ADMIN_KEY,null);render()},
- resetAll:()=>{if(confirm('Erase ALL sessions, players and stats?')&&confirm('Really sure? This cannot be undone.')){db={settings:{theme:db.settings.theme||'light',pay:'',price:'5',status:STATUS_PRESETS[0],notes:DEFAULT_NOTES,email:'',hostName:'Alex Soh',colors:DEFAULT_COLORS.map(c=>Object.assign({},c)),payLine:PAY_ASAP,wake:true,waitBlank:true,matchMins:10,freePlayers:DEFAULT_FREE.slice(),fontSize:'medium'},players:[],guestBook:{},sessions:[]};st={view:'sessions',sid:null,tab:'info',live:null,statsSel:null};saveDB()}},
+ resetAll:()=>{const online=!!(CL&&CL.user&&CL.state!=='denied');
+  if(online?confirm('Erase this phone? Sessions saved online are kept and come back when you sign in again.'):(confirm('Erase ALL sessions, players and stats?')&&confirm('Really sure? This cannot be undone.'))){
+  if(online)clHalt();db={settings:{theme:db.settings.theme||'light',pay:'',price:'5',status:STATUS_PRESETS[0],notes:DEFAULT_NOTES,email:'',hostName:'Alex Soh',colors:DEFAULT_COLORS.map(c=>Object.assign({},c)),payLine:PAY_ASAP,wake:true,waitBlank:true,matchMins:10,freePlayers:DEFAULT_FREE.slice(),fontSize:'medium'},players:[],guestBook:{},sessions:[]};st={view:'sessions',sid:null,tab:'info',live:null,statsSel:null};saveDB();
+  if(online){CLB={s:{},m:null,x:{}};clSaveBase();CL.A.signOut(CL.auth)}}},
  /* colours */
  colAdd:()=>openColorEdit(null),
  colEdit:a=>openColorEdit(+a.i),
@@ -2489,7 +2489,11 @@ document.addEventListener('input',e=>{
 /* Sign in with Google, then every session is saved to Firebase, so nothing is lost with a reset or lost phone.
    Runs only on the website (http/https) with a config, never from a file and never in demo mode.
    This phone's storage stays the working copy: the app works offline and catches up when back online.
-   Records: clubs/main/sessions/<id> = {v: session JSON, t: time saved, by: email}; a deleted session is v:null.
+   Records: clubs/main/sessions/<id> = {v: session JSON, t: time saved, by: email}. Sessions are never deleted online:
+   the trash is a flag on the session, and the database rules refuse v:null and deletes (older versions wrote v:null).
+   clubs/main/history/<id>~<time>~<rand> = {sid, v, t, by}: the copy a session had before a change, at most one per
+   session per hour per phone. The rules allow adding these and nothing else, so no app version can wipe them.
+   An untouched new session (draft) is never sent up, so discarding it needs no delete.
    clubs/main/meta/main = settings (minus theme and text size, which stay per phone), players, guest book, session order.
    CLB (localStorage sf_sync) remembers what was last in sync: {s:{id:{t,h}}, m:{t,h}}.
    Newer cloud copy wins; a local copy it replaces with unsynced edits is kept in sf_conflicts.
@@ -2501,7 +2505,12 @@ function clInit(){
  CL={state:clOn()?'loading':'off',user:null,A:null,F:null,auth:null,fdb:null,ready:{s:false,m:false},busy:false,t:null,last:0,unsub:[],paintLater:false};
  try{CLB=JSON.parse(lsGet(SYNC_KEY)||'null')}catch(e){}
  if(!CLB||!CLB.s)CLB={s:{},m:null};
+ if(!CLB.x)CLB.x={};
+ CL.prev={};db.sessions.forEach(s=>CL.prev[s.id]=JSON.stringify(s));
 }
+/* stop syncing at once, used before erasing this phone so nothing empty is sent up */
+function clHalt(){clearTimeout(CL.t);CL.unsub.forEach(f=>{try{f()}catch(e){}});CL.unsub=[];CL.ready={s:false,m:false}}
+const HIST_GAP=3600000;
 function clSaveBase(){lsSet(SYNC_KEY,JSON.stringify(CLB))}
 function hashStr(s){let h=0x811c9dc5;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return(h>>>0).toString(36)+'.'+s.length}
 function metaJSON(){const s=Object.assign({},db.settings);LOCAL_SET.forEach(k=>delete s[k]);
@@ -2514,10 +2523,10 @@ function clDirty(){if(!clLive())return;clearTimeout(CL.t);CL.t=setTimeout(clPush
 function clStash(id,json){let a=[];try{a=JSON.parse(lsGet(CONFLICT_KEY)||'[]')}catch(e){}a.push({id,at:Date.now(),v:json});lsSet(CONFLICT_KEY,JSON.stringify(a.slice(-10)))}
 function clPush(){
  if(!clLive()||CL.busy)return;
- const F=CL.F,b=F.writeBatch(CL.fdb),now=Date.now(),by=CL.user.email||'',done=[],have={};
- db.sessions.forEach(s=>{have[s.id]=1;const h=hashStr(JSON.stringify(s)),o=CLB.s[s.id];
-  if(!o||o.h!==h){b.set(clRef('sessions',s.id),{v:JSON.stringify(s),t:now,by});done.push([s.id,h])}});
- Object.keys(CLB.s).forEach(id=>{if(!have[id]&&CLB.s[id].h!=='gone'){b.set(clRef('sessions',id),{v:null,t:now,by});done.push([id,'gone'])}});
+ const F=CL.F,b=F.writeBatch(CL.fdb),now=Date.now(),by=CL.user.email||'',done=[],hist=[];
+ db.sessions.forEach(s=>{if(isUntouched(s))return;const j=JSON.stringify(s),h=hashStr(j),o=CLB.s[s.id],p=CL.prev[s.id];
+  if(!o||o.h!==h){b.set(clRef('sessions',s.id),{v:j,t:now,by});done.push([s.id,h,j]);
+   if(p&&p!==j&&now-(CLB.x[s.id]||0)>=HIST_GAP){b.set(clRef('history',s.id+'~'+now+'~'+Math.random().toString(36).slice(2,8)),{sid:s.id,v:p,t:now,by});hist.push(s.id)}}});
  const mj=metaJSON(),mh=hashStr(mj);
  if(!CLB.m||CLB.m.h!==mh){b.set(clRef('meta','main'),{v:mj,t:now,by});done.push([null,mh])}
  const logs=logBox().slice(0,100);
@@ -2525,7 +2534,8 @@ function clPush(){
  if(!done.length&&!logs.length)return;
  CL.busy=true;clShow('sync');
  return b.commit().then(()=>{
-  done.forEach(([id,h])=>{if(id===null)CLB.m={t:now,h};else CLB.s[id]={t:now,h}});
+  done.forEach(([id,h,j])=>{if(id===null)CLB.m={t:now,h};else{CLB.s[id]={t:now,h};CL.prev[id]=j}});
+  hist.forEach(id=>CLB.x[id]=now);
   if(logs.length)lsSet(LOG_KEY,JSON.stringify(logBox().slice(logs.length)));
   clSaveBase();CL.busy=false;CL.last=Date.now();CL.lastErr=null;clShow('ok');clDirty();
  },clFail);
@@ -2568,7 +2578,7 @@ function clApply(docs,kind){
   if(!rs){if(i>=0)db.sessions.splice(i,1)}
   else if(i>=0)db.sessions[i]=rs;
   else db.sessions.unshift(rs);
-  CLB.s[id]={t:r.t,h:rh};changed=true;
+  CLB.s[id]={t:r.t,h:rh};if(r.v!=null)CL.prev[id]=r.v;changed=true;
  });
  clSaveBase();
  if(changed){if(kind==='s')clSort();clLocalSave()}
@@ -2672,14 +2682,12 @@ const sById=id=>db.sessions.find(x=>x.id===id);
 logWrap('newSession',null,()=>cur()?['new',{d:cur().date}]:null);
 logWrap('delSession',a=>!!(sById(a.id)||{}).del,(a,was)=>{const s=sById(a.id);return s&&s.del&&!was?['trash',{d:s.date}]:null});
 logWrap('restoreSession',a=>!!(sById(a.id)||{}).del,(a,was)=>{const s=sById(a.id);return s&&!s.del&&was?['restore',{d:s.date}]:null});
-logWrap('purgeSession',a=>(sById(a.id)||{}).date,(a,d)=>d!==undefined&&!sById(a.id)?['purge',{d}]:null);
-logWrap('emptyTrash',()=>trashed().length,(a,n)=>n&&!trashed().length?['emptytrash',{n}]:null);
 logWrap('resetAll',()=>db.sessions.length,(a,n)=>n&&!db.sessions.length?['erase',{n}]:null);
 logWrap('impApplyNew',()=>tmp.imp&&tmp.imp.type,(a,t)=>t?['paste',{kind:t,d:cur()&&cur().date}]:null);
 logWrap('impApplyMerge',null,()=>['pastemerge',{d:cur()&&cur().date}]);
 const LOG_TEXT={open:'Opened the app',signin:'Signed in',signout:'Signed out',signfail:'Sign in failed',new:'Started a new session',
  trash:'Moved a session to trash',restore:'Restored a session from trash',purge:'Deleted a session forever',emptytrash:'Emptied the trash',
- erase:'Erased all data',backup:'Restored a backup file',paste:'Pasted a WhatsApp message (new session)',pastemerge:'Pasted a WhatsApp list into a session',
+ erase:'Erased a phone',backup:'Restored a backup file',paste:'Pasted a WhatsApp message (new session)',pastemerge:'Pasted a WhatsApp list into a session',
  syncerr:'Could not save online',replaced:'The online copy replaced this phone\'s copy'};
 function logWho(e){const i=CLOUD_USERS.indexOf((e.by||'').toLowerCase());return i===0?'Alex':i===1?'Fai':(e.by||'not signed in').split('@')[0]}
 function logLine(e){const d=e.d||{};const bits=[];
