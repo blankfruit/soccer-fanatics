@@ -185,7 +185,7 @@ body.hasundo{padding-bottom:calc(148px + env(safe-area-inset-bottom))}
 'use strict';
 /* ================= CONSTANTS ================= */
 const APPNAME='Soccer ⚽ Fanatics';
-const APPVER='1.5.2';
+const APPVER='1.5.3';
 const APPDATE='20 Dec 2026'; /* release date, shown in Settings; update on every release */
 const FS={small:.86,medium:.93,large:1};
 const DEFAULT_COLORS=[
@@ -305,8 +305,9 @@ const palette=()=>db.settings.colors;
 const colorByName=n=>palette().find(c=>c.name===n)||null;
 const colorOf=t=>colorByName(t.color)||palette()[0]||DEFAULT_COLORS[0];
 const cur=()=>db.sessions.find(x=>x.id===st.sid);
-const activeSessions=()=>db.sessions.filter(s=>!s.del);
-const trashed=()=>db.sessions.filter(s=>s.del);
+/* s.hide: kept online but shown nowhere, not even in Trash. Set by hand only (sessions can never be deleted online) */
+const activeSessions=()=>db.sessions.filter(s=>!s.del&&!s.hide);
+const trashed=()=>db.sessions.filter(s=>s.del&&!s.hide);
 const isFlat=s=>s.listStyle==='flat';
 function hexA(hex,a){try{const h=hex.replace('#','');return `rgba(${parseInt(h.slice(0,2),16)},${parseInt(h.slice(2,4),16)},${parseInt(h.slice(4,6),16)},${a})`}catch(e){return 'transparent'}}
 function isFree(n){const L=String(n||'').trim().toLowerCase();if(!L)return false;return (db.settings.freePlayers||[]).some(x=>String(x).trim().toLowerCase()===L)}
@@ -1491,12 +1492,14 @@ function render(){
  drawUndo();
  tmTick();
 }
+/* label on the sessions list only; the WhatsApp status line is never changed */
+function localToday(){const d=new Date();return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10)}
 function statusPill(s){
  const t=up(s.status||'');
  if(/CANCEL/.test(t))return'<span class="pill no">CANCELLED</span>';
+ if(s.date&&s.date<localToday())return'<span class="pill">COMPLETED</span>';
  if(/TBC|PENDING/.test(t))return'<span class="pill tbc">TBC</span>';
- if(/BOOKED|CONFIRM/.test(t))return'<span class="pill ok">CONFIRMED</span>';
- return t?`<span class="pill">${esc(clean(s.status).slice(0,18))}</span>`:'';
+ return'<span class="pill ok">UPCOMING</span>';
 }
 function vSessions(){
  const list=activeSessions();
@@ -2595,7 +2598,7 @@ function clLocalSave(){
  mem=db;try{localStorage.setItem(LS,JSON.stringify(db))}catch(e){}
  /* undo must not bring back what someone else changed */
  HIST.past=[];HIST.future=[];HIST.base=snap();
- if(st.sid&&!db.sessions.some(x=>x.id===st.sid&&!x.del)){st.view='sessions';st.sid=null;st.live=null}
+ if(st.sid&&!db.sessions.some(x=>x.id===st.sid&&!x.del&&!x.hide)){st.view='sessions';st.sid=null;st.live=null}
  if(clEditing())CL.paintLater=true;else render();
 }
 document.addEventListener('focusout',()=>{setTimeout(()=>{if(CL&&CL.paintLater&&!clEditing()){CL.paintLater=false;render()}},50)});
