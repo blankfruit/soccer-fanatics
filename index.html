@@ -75,6 +75,7 @@ nav button span{font-size:calc(19px * var(--fs));line-height:1}
 .pill.no{background:rgba(179,45,32,.14);border-color:var(--red);color:var(--red)}
 .slotrow{display:flex;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--line);min-height:56px}
 .slotrow:last-child{border-bottom:none}
+.pill.done{border-color:transparent;font-weight:400}
 .slotrow.filled{padding-left:12px;border-radius:10px;margin:4px 0;background:var(--card);border-bottom:none}
 .num{min-width:26px;text-align:right;font-size:calc(15px * var(--fs));color:var(--muted);font-weight:700}
 .pos{min-width:62px;text-align:center;font-size:calc(14px * var(--fs));font-weight:800;padding:8px 0;border-radius:9px;background:var(--card2);border:2px solid var(--line);cursor:pointer;user-select:none}
@@ -192,19 +193,23 @@ body.hasundo{padding-bottom:calc(148px + env(safe-area-inset-bottom))}
 h1 .mi{color:var(--acc)}
 /* match list: the bin shows when a row is swiped left, as a red strip the full height of the row */
 .mpens{flex:1 0 100%;padding-left:80px;box-sizing:border-box;text-align:center;font-size:calc(14px * var(--fs));color:var(--muted);margin-top:-4px}
-.matchrow .del{position:absolute;right:0;top:0;bottom:0;width:44px;min-width:0;min-height:0;padding:0;margin:0;border:none;border-radius:8px;background:#b32d20;color:#fff;display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transform:translateX(12px);transition:opacity .18s,transform .18s}
-.matchrow .del .mi{width:18px;height:18px}
-.matchrow.swiped{padding-right:52px}
-.matchrow.swiped .del{opacity:1;transform:none;pointer-events:auto}
+.matchrow{overflow:hidden}
+.matchrow>*:not(.del){transition:transform .2s ease}
+.matchrow.swiped>*:not(.del){transform:translateX(-58px)}
+.matchrow .del{position:absolute;z-index:2;right:0;top:0;bottom:0;width:54px;min-width:0;min-height:0;padding:0;margin:0;border:none;border-radius:0;background:#b32d20;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:calc(12px * var(--fs));font-weight:700;pointer-events:none;transform:translateX(100%);transition:transform .2s ease}
+.matchrow .del .mi{width:20px;height:20px}
+.matchrow .del::after{content:'Delete'}
+.matchrow.swiped .del{transform:none;pointer-events:auto}
 .sesscard{position:relative;overflow:hidden;touch-action:pan-y;user-select:none;-webkit-user-select:none;transition:padding-right .18s}
-.sesscard .sacts{position:absolute;right:0;top:0;bottom:0;display:flex;opacity:0;pointer-events:none;transform:translateX(12px);transition:opacity .18s,transform .18s}
+.sesscard>*:not(.sesshead),.sesscard .sesshead>*:not(.sacts){transition:transform .2s ease}
+.sesscard.swiped>*:not(.sesshead),.sesscard.swiped .sesshead>*:not(.sacts){transform:translateX(-108px)}
+.sesscard .sacts{position:absolute;z-index:2;right:0;top:0;bottom:0;display:flex;pointer-events:none;transform:translateX(100%);transition:transform .2s ease}
 .sesscard .sacts .del{min-width:0;min-height:0;width:54px;padding:0;margin:0;border:none;border-radius:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:#fff;background:#b32d20;font-size:calc(12px * var(--fs));font-weight:700}
 .sesscard .sacts .del.dup{background:#585248}
 .sesscard .sacts .del .mi{width:20px;height:20px}
 .sesscard .sacts .del::after{content:'Delete'}
 .sesscard .sacts .del.dup::after{content:'Copy'}
-.sesscard.swiped{padding-right:124px}
-.sesscard.swiped .sacts{opacity:1;transform:none;pointer-events:auto}
+.sesscard.swiped .sacts{transform:none;pointer-events:auto}
 .swipehint{font-size:calc(13px * var(--fs));color:var(--muted);margin:0 0 8px}
 /* live standings at the bottom of the Matches tab */
 .stand{margin-top:18px}
@@ -236,7 +241,7 @@ h1 .mi{color:var(--acc)}
 'use strict';
 /* ================= CONSTANTS ================= */
 const APPNAME='Soccer ⚽ Fanatics';
-const APPVER='1.6.3';
+const APPVER='1.6.4';
 const APPDATE='20 Dec 2026'; /* release date, shown in Settings; update on every release */
 const FS={small:.86,medium:.93,large:1};
 const DEFAULT_COLORS=[
@@ -1593,6 +1598,7 @@ function render(){
  applyTheme();
  if(clGated()){CL.gated=true;document.body.classList.add('gated');$('app').innerHTML=vGate();iconize($('app'));return}
  if(CL)CL.gated=false;document.body.classList.remove('gated');
+ if(!window.VIEW_LOCK)try{sessionStorage.setItem('sf_view',JSON.stringify({view:st.view,sid:st.sid,tab:st.tab,live:st.live}))}catch(e){}
  updateDatalist();
  document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.view===st.view||(st.view==='session'&&b.dataset.view==='sessions')));
  let h='';
@@ -1616,7 +1622,7 @@ function sessionEndMs(s){
 function statusPill(s){
  const t=up(s.status||'');
  if(/CANCEL/.test(t))return'<span class="pill no">CANCELLED</span>';
- if(/^\d{4}-\d\d-\d\d$/.test(s.date||'')&&Date.now()>=sessionEndMs(s)+DONE_AFTER_MS)return'<span class="pill">COMPLETED</span>';
+ if(/^\d{4}-\d\d-\d\d$/.test(s.date||'')&&Date.now()>=sessionEndMs(s)+DONE_AFTER_MS)return'<span class="pill done">Completed</span>';
  if(/TBC|PENDING/.test(t))return'<span class="pill tbc">TBC</span>';
  return'<span class="pill ok">UPCOMING</span>';
 }
@@ -1698,7 +1704,7 @@ function vPlayers(s){
   <button class="btn sm" data-act="addSlot">+ 1 player</button></div><div style="height:6px"></div>`;
   s.roster.forEach((r,i)=>{
    const c=r.color?colorByName(r.color):null;
-   const tint=r.name&&c?`background:${hexA(c.hex,0.14)}`:'';
+   const tint=r.name&&c?`background:color-mix(in srgb,${c.hex} 10%,var(--card))`:'';
    h+=`<div class="slotrow${r.name?' filled':''}" style="${tint}">
     <div class="num">${i+1}.</div>
     <div class="pname ${r.name?'':'empty'}" data-act="editFlat" data-i="${i}"><span class="nm">${r.name?esc(r.name):'+ Add player'}</span>${r.gk?'<span class="gkbadge">GK</span>':''}${freeTag(r.name)}${guestTag(r)}</div>
@@ -1722,14 +1728,14 @@ function vPlayers(s){
  }else{
   s.teams.forEach((t,ti)=>{
    const c=colorOf(t);
-   h+=`<div class="card teamcard" style="background:${hexA(c.hex,0.10)};border-color:${hexA(c.hex,0.45)}">
+   h+=`<div class="card teamcard" style="background:color-mix(in srgb,${c.hex} 7%,var(--card));border-color:${hexA(c.hex,0.35)}">
    <div class="teamhead">
     <select data-chg="teamcolor" data-t="${ti}">${palette().map(col=>`<option value="${col.name}"${col.name===t.color?' selected':''}${s.teams.some(x=>x.color===col.name)&&col.name!==t.color?' disabled':''}>${col.heart} ${col.name}</option>`).join('')}</select>
     <div style="flex:1"></div>
     ${s.teams.length>2?`<button class="del" data-act="delTeam" data-t="${ti}">🗑</button>`:''}
    </div>`;
    t.slots.forEach((sl,i)=>{
-    h+=`<div class="slotrow${sl.name?' filled':''}"${sl.name?` style="background:color-mix(in srgb,${c.hex} 9%,var(--card));border:1px solid ${hexA(c.hex,0.28)}"`:''}>
+    h+=`<div class="slotrow${sl.name?' filled':''}"${sl.name?` style="background:color-mix(in srgb,${c.hex} 3%,var(--card))"`:''}>
      <div class="pname stack ${sl.name?'':'empty'}" data-act="editSlot" data-t="${ti}" data-i="${i}"><div class="pline"><span class="nm">${sl.name?esc(sl.name):'+ Add player'}</span>${freeTag(sl.name)}${guestTag(sl)}</div><div class="ppos" data-act="slotPos" data-t="${ti}" data-i="${i}">${sl.pos==='GK'?'Goalkeeper':esc(sl.pos)}</div></div>
      ${sl.name?`<button class="paidbtn ${sl.paid?'yes':''}" data-act="paid" data-t="${ti}" data-i="${i}">${sl.paid?'PAID':'unpaid'}</button>
      <button class="del" data-act="removeSlot" data-t="${ti}" data-i="${i}" title="Remove">✕</button>`:''}
@@ -2502,9 +2508,9 @@ const ACT={
  exportData:()=>{const blob=new Blob([JSON.stringify(db,null,1)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='soccer-fanatics-backup.json';document.body.appendChild(a);a.click();a.remove();toast('Backup downloaded')},
  importPick:()=>$('importFile').click(),
  verTap:()=>{const now=Date.now();tmp.verN=now-(tmp.verT||0)<2500?(tmp.verN||0)+1:1;tmp.verT=now;if(tmp.verN>=7&&lsGet(ADMIN_KEY)!=='1'){lsSet(ADMIN_KEY,'1');toast('Demo mode unlocked, see above');render()}},
- demoOn:()=>{lsSet(ADMIN_KEY,'1');lsSet(DEMO_KEY,'1');location.reload()},
- demoOff:()=>{lsSet(DEMO_KEY,null);location.reload()},
- demoReset:()=>{if(confirm('Reset the demo data?\n\nOnly the practice data is rebuilt. Your real sessions are not touched.')){lsSet(LS_DEMO,null);location.reload()}},
+ demoOn:()=>{lsSet(ADMIN_KEY,'1');lsSet(DEMO_KEY,'1');viewAfterReload('settings');location.reload()},
+ demoOff:()=>{lsSet(DEMO_KEY,null);viewAfterReload('settings');location.reload()},
+ demoReset:()=>{if(confirm('Reset the demo data?\n\nOnly the practice data is rebuilt. Your real sessions are not touched.')){lsSet(LS_DEMO,null);viewAfterReload('settings');location.reload()}},
  adminHide:()=>{lsSet(ADMIN_KEY,null);render()},
  resetAll:()=>{const online=!!(CL&&CL.user&&CL.state!=='denied');
   if(online?confirm('Erase this phone? Sessions saved online are kept and come back when you sign in again.'):(confirm('Erase ALL sessions, players and stats?')&&confirm('Really sure? This cannot be undone.'))){
@@ -2608,10 +2614,15 @@ document.addEventListener('pointermove',e=>{
  if(!SW.row)return;const dx=e.clientX-SW.x,dy=e.clientY-SW.y;
  if(!SW.moved&&Math.abs(dx)>12&&Math.abs(dx)>Math.abs(dy))SW.moved=true;
  if(!SW.moved)return;
- if(dx<-40&&!SW.row.classList.contains('swiped'))setSwiped(SW.row);
- if(dx>30&&SW.row.classList.contains('swiped'))setSwiped(null);
+ swipeTo(SW.row,dx);
 });
 document.addEventListener('pointerup',()=>{setTimeout(()=>{SW.row=null},0)});
+/* touch fallback: if the phone starts scrolling mid-swipe it cancels the pointer, but touchmove keeps coming */
+function swipeTo(r,dx){if(dx<-28&&!r.classList.contains('swiped'))setSwiped(r);if(dx>28&&r.classList.contains('swiped'))setSwiped(null)}
+const SWT={row:null,x:0,y:0};
+document.addEventListener('touchstart',e=>{const t=e.touches[0];SWT.row=t&&e.touches.length===1?e.target.closest(SWIPE_SEL):null;if(SWT.row){SWT.x=t.clientX;SWT.y=t.clientY}},{passive:true});
+document.addEventListener('touchmove',e=>{if(!SWT.row)return;const t=e.touches[0],dx=t.clientX-SWT.x,dy=t.clientY-SWT.y;if(Math.abs(dx)>Math.abs(dy)*1.2)swipeTo(SWT.row,dx)},{passive:true});
+document.addEventListener('touchend',()=>{SWT.row=null},{passive:true});
 document.addEventListener('pointercancel',()=>{SW.row=null});
 document.addEventListener('click',e=>{
  if(SW.row&&SW.moved){SW.moved=false;return}
@@ -2885,6 +2896,8 @@ function logLoad(){
  },()=>toast('Could not load activity. Try again'));
 }
 /* ================= INIT ================= */
+/* read the saved screen first: anything below that redraws would overwrite it */
+let SAVED_VIEW=null;try{SAVED_VIEW=JSON.parse(sessionStorage.getItem('sf_view')||'null')}catch(e){}
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
 if(pruneDrafts(null))saveDB(false);
 /* a session with no id cannot be opened or saved online (it once stopped all syncing); drop it with any test- record */
@@ -2893,6 +2906,13 @@ if(DEMO&&!lsGet(LS_DEMO))seedDemo();
 clInit();
 histInit();
 iconize($('nav'));
+function viewAfterReload(v){window.VIEW_LOCK=1;try{sessionStorage.setItem('sf_view',JSON.stringify({view:v}))}catch(e){}}
+/* a refresh keeps the screen, tab and open match (per browser tab; a fresh open starts on the sessions list) */
+try{const v=SAVED_VIEW;
+ if(v&&['sessions','stats','settings','session'].includes(v.view)){
+  const s=v.sid&&db.sessions.find(x=>x.id===v.sid&&!x.del);
+  if(v.view!=='session'||s){st.view=v.view;st.sid=s?v.sid:null;st.tab=v.tab||'info';st.live=s&&v.live&&s.matches.some(m=>m.id===v.live)?v.live:null}
+ }}catch(e){}
 render();
 try{const m=sessionStorage.getItem('sf_toast');if(m){sessionStorage.removeItem('sf_toast');toast(m)}}catch(e){}
 logEv('open',{app:!!(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)});
